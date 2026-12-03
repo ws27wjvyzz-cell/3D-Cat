@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gray Cat 3D</title>
+<style>
+body {
+ margin:0;
+ overflow:hidden;
+ background:#202431;
+ font-family:Arial;
+}
+#info {
+ position:absolute;
+ top:15px;
+ width:100%;
+ text-align:center;
+ color:white;
+ pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<div id="info">
+<h2>My Gray Cat 🐈</h2>
+<p>Drag to rotate • Pinch to zoom</p>
+</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202431);
+
+const camera = new THREE.PerspectiveCamera(
+45, innerWidth/innerHeight, 0.1, 100
+);
+camera.position.set(4,3,6);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0,1.3,0);
+controls.minDistance = 2.5;
+controls.maxDistance = 9;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x555566,2));
+
+const light = new THREE.DirectionalLight(0xffffff,3);
+light.position.set(4,8,5);
+light.castShadow = true;
+scene.add(light);
+
+const gray = new THREE.MeshStandardMaterial({color:0x888b94,roughness:0.8});
+const lightGray = new THREE.MeshStandardMaterial({color:0xc5c7cd});
+const pink = new THREE.MeshStandardMaterial({color:0xef9aab});
+const green = new THREE.MeshStandardMaterial({color:0x21b86a,roughness:0.25});
+const black = new THREE.MeshStandardMaterial({color:0x101010});
+const white = new THREE.MeshBasicMaterial({color:0xffffff});
+
+const cat = new THREE.Group();
+scene.add(cat);
+
+function sphere(x,y,z,sx,sy,sz,material) {
+ const obj = new THREE.Mesh(
+  new THREE.SphereGeometry(1,32,32),material
+ );
+ obj.position.set(x,y,z);
+ obj.scale.set(sx,sy,sz);
+ obj.castShadow = true;
+ cat.add(obj);
+ return obj;
+}
+
+// Body
+sphere(0,1,0,0.58,0.65,0.85,gray);
+sphere(0,0.95,0.68,0.4,0.43,0.18,lightGray);
+
+// Head
+sphere(0,1.9,0.45,0.62,0.58,0.57,gray);
+
+// Ears
+for(const x of [-0.4,0.4]){
+ const ear = new THREE.Mesh(
+  new THREE.ConeGeometry(0.25,0.62,4),gray
+ );
+ ear.position.set(x,2.43,0.43);
+ ear.rotation.y=Math.PI/4;
+ cat.add(ear);
+
+ const inner = new THREE.Mesh(
+  new THREE.ConeGeometry(0.13,0.36,4),pink
+ );
+ inner.position.set(x,2.45,0.56);
+ inner.rotation.y=Math.PI/4;
+ cat.add(inner);
+}
+
+// Green eyes
+for(const x of [-0.24,0.24]){
+ sphere(x,1.98,0.965,0.105,0.12,0.055,green);
+ sphere(x,1.98,1.012,0.035,0.09,0.018,black);
+ sphere(x-0.025,2.025,1.03,0.025,0.025,0.012,white);
+}
+
+// Nose
+sphere(0,1.76,1.055,0.09,0.06,0.05,pink);
+
+// Mouth and whiskers
+function makeLine(points,material=black){
+ const curve = new THREE.CatmullRomCurve3(
+  points.map(p=>new THREE.Vector3(...p))
+ );
+ const mesh = new THREE.Mesh(
+  new THREE.TubeGeometry(curve,20,0.012,6,false),
+  material
+ );
+ cat.add(mesh);
+}
+
+makeLine([[0,1.74,1.08],[0,1.66,1.09],[-0.09,1.63,1.07]]);
+makeLine([[0,1.66,1.09],[0.09,1.63,1.07]]);
+
+for(const side of [-1,1]){
+ for(let i=0;i<3;i++){
+  makeLine([
+   [side*0.25,1.75-i*0.05,1],
+   [side*0.48,1.75-i*0.05,1.06],
+   [side*0.68,1.78-i*0.09,1]
+  ]);
+ }
+}
+
+// Legs and paws
+for(const x of [-0.36,0.36]){
+ for(const z of [-0.48,0.48]){
+  sphere(x,0.47,z,0.17,0.46,0.17,gray);
+  sphere(x,0.16,z+0.04,0.19,0.14,0.23,lightGray);
+ }
+}
+
+// Tail
+const tailCurve = new THREE.CatmullRomCurve3([
+ new THREE.Vector3(0.25,0.8,-0.7),
+ new THREE.Vector3(0.65,0.8,-1),
+ new THREE.Vector3(0.95,1.25,-1.15),
+ new THREE.Vector3(0.85,1.8,-1)
+]);
+
+const tail = new THREE.Mesh(
+ new THREE.TubeGeometry(tailCurve,40,0.12,12,false),
+ gray
+);
+cat.add(tail);
+
+// Floor
+const floor = new THREE.Mesh(
+ new THREE.PlaneGeometry(200,200),
+ new THREE.MeshStandardMaterial({color:0x343c50})
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-0.02;
+floor.receiveShadow=true;
+scene.add(floor);
+
+renderer.setAnimationLoop(()=>{
+ controls.update();
+ renderer.render(scene,camera);
+});
+
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
